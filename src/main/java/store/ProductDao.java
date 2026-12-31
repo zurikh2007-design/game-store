@@ -17,9 +17,9 @@ public class ProductDao {
         String sql = "SELECT * FROM products WHERE 1=1";
         List<Object> args = new ArrayList<>();
         if (cat != null) { sql += " AND category_id = ?"; args.add(cat); }
-        if (minPrice != null) { sql += " AND price <= ?"; args.add(minPrice); }
+        if (minPrice != null) { sql += " AND price >= ?"; args.add(minPrice); }
         if (maxPrice != null) { sql += " AND price <= ?"; args.add(maxPrice); }
-        if (subCategory != null && cat != null) { sql += " AND sub_category = ?"; args.add(subCategory); }
+        if (subCategory != null) { sql += " AND sub_category = ?"; args.add(subCategory); }
         return db.query(sql, map, args.toArray());
     }
     Product get(int id) {
@@ -33,7 +33,9 @@ public class ProductDao {
         return get(db.queryForObject("SELECT LAST_INSERT_ID()", Integer.class));
     }
     void update(int id, Product p) {
-        create(p);
+        db.update("UPDATE products SET name=?, price=?, category_id=?, description=?, sub_category=?, stock=?, image_url=?, featured=? WHERE product_id=?",
+            p.name(), p.price(), p.categoryId(), p.description(), p.subCategory(),
+            p.stock(), p.imageUrl(), p.featured(), id);
     }
     void delete(int id) { db.update("DELETE FROM products WHERE product_id=?", id); }
 }

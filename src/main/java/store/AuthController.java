@@ -45,4 +45,6 @@ public class AuthController {
         String role = db.queryForObject("SELECT role FROM users WHERE user_id=?", String.class, userId(header));
         if (!"ADMIN".equals(role)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
     }
+
+    
 }
