@@ -9,30 +9,19 @@
 - [x] Write user stories and diagram the plan
 - [x] Import the Insomnia collections
 ## To do: setup
-- [ ] Create a public GitHub repo and clone it into C:\pluralsight\capstones
-- [ ] Add the starter code, commit and push
-- [ ] Write user stories and diagram the plan
-- [ ] Run the video game store's create_database.sql
-- [ ] Set the database login (don't push your real password)
-- [ ] Run the API and website
-- [ ] Import the Insomnia collections
 - [ ] Test register, login and the Bearer token
 
 ## To do: categories
-@@ -24,7 +23,7 @@
 - [ ] Only admins can add, update or delete products
 - [ ] Unit tests for both bugs
 
-## To do: optional features
 ## To do: (optional) features
 - [ ] As a shopper, I can view, add to and clear my cart
 - [ ] As a shopper, I can change a quantity in my cart
 - [ ] As a user, I can view and update my profile
-@@ -46,4 +45,37 @@
 - [ ] Explain your code
 - [ ] Practice with a 10-minute timer
 
-## In progress
 ## In progress
 
 
