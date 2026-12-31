@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Respawn Games</title>
+<style>
+body{max-width:900px;margin:auto;padding:1rem;background:#2b1d5c;color:#fff6e0;font-family:"Trebuchet MS",sans-serif}
+h1{color:#ffb000;font-family:Impact,sans-serif}input,select,button{font:inherit;padding:.4rem;margin:.2rem}button{background:#ffb000;color:#1c1238}
+#games{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem}article{background:#fff6e0;color:#1c1238;padding:1rem;border-radius:6px}
+</style></head><body>
+<h1>Respawn Games</h1>
+<input id="username" placeholder="Username"><input id="password" type="password" placeholder="Password">
+<button onclick="login()">Log in</button><button onclick="register()">Register</button>
+<p id="msg" role="status"></p>
+<select id="cat" onchange="load()"><option value="">All categories</option></select>
+<input id="subCategory" placeholder="Color (subcategory)" oninput="load()">
+<input id="minPrice" type="number" placeholder="Min price" oninput="load()"><input id="maxPrice" type="number" placeholder="Max price" oninput="load()">
+<div id="games"></div>
+<h2>Cart</h2><div id="cart">Log in to see your cart.</div>
+<button onclick="update('/orders','POST')">Check out</button><button onclick="update('/cart','DELETE')">Clear cart</button>
+<h2>Profile</h2><div id="profile"></div><button onclick="saveProfile()">Save profile</button>
+<script>
+const API = 'http://localhost:8080'; // full address, so Live Server works too
+const fields = ['firstName','lastName','phone','email','address','city','state','zip'];
+let token = null;
+const $ = id => document.getElementById(id);
+const say = t => $('msg').textContent = t;
+const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+$('profile').innerHTML = fields.map(f => `<input id="${f}" placeholder="${f}">`).join('');
+
+async function api(path, method = 'GET', body) {
+  const headers = {'Content-Type': 'application/json'};
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const res = await fetch(API + path, {method, headers, body: body && JSON.stringify(body)});
+  if (!res.ok) { say('Request failed (' + res.status + '). Are you logged in?'); throw new Error(res.status); }
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+async function load() {
+  const q = new URLSearchParams();
+  for (const k of ['cat','subCategory','minPrice','maxPrice']) if ($(k).value) q.set(k, $(k).value);
+  const list = await api('/products?' + q);
+  $('games').innerHTML = list.map(p => `<article><h3>${esc(p.name)}</h3><p>$${p.price}<br>${esc(p.subCategory)}</p>
+    <button onclick="update('/cart/products/${p.productId}','POST')">Add to cart</button></article>`).join('') || 'No games found.';
+}
+function show(cart) {
+  $('cart').innerHTML = Object.values(cart.items).map(i => `<p>${esc(i.product.name)}
+    <input type="number" min="1" value="${i.quantity}" onchange="update('/cart/products/${i.product.productId}','PUT',{quantity:+this.value})">
+    $${i.lineTotal.toFixed(2)}</p>`).join('') + `<b>Total: $${cart.total.toFixed(2)}</b>`;
+}
+async function update(path, method, body) {
+  const result = await api(path, method, body);
+  if (path === '/orders') { say('Order ' + result.orderId + ' placed.'); show(await api('/cart')); }
+  else show(result);
+}
+async function login() {
+  const r = await api('/login', 'POST', {username: $('username').value, password: $('password').value});
+  token = r.token; say('Logged in as ' + r.user.username);
+  show(await api('/cart'));
+  const p = await api('/profile');
+  fields.forEach(f => $(f).value = p[f] || '');
+}
+async function register() {
+  const password = $('password').value;
+  await api('/register', 'POST', {username: $('username').value, password, confirmPassword: password, role: 'USER'});
+  say('Account created. Now log in.');
+}
+async function saveProfile() {
+  await api('/profile', 'PUT', Object.fromEntries(fields.map(f => [f, $(f).value])));
+  say('Profile saved.');
+}
+api('/categories').then(cs => cs.forEach(c => $('cat').add(new Option(c.name, c.categoryId))));
+load();
+</script></body></html>
